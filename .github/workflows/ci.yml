@@ -13,10 +13,10 @@ jobs:
     name: TypeScript, Rust, and installer
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: "24"
+          node-version: "26"
           cache: npm
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -48,6 +48,6 @@ jobs:
     name: macOS offline installer smoke test
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Test download, SHA-256, install, and upgrade
         run: bash scripts/test-installer.sh
