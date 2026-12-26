@@ -28,8 +28,17 @@ esac
 [[ "$(uname -s)" == Darwin ]] || fail "Raycast requires macOS; this installer does not support $(uname -s)."
 ARCH="${FOCUS_BLOCKER_TEST_ARCH:-$(uname -m)}"
 case "$ARCH" in
-  arm64|x86_64) ;;
-  *) fail "Unsupported Mac architecture: $ARCH (expected arm64 or x86_64)." ;;
+  arm64) ;;
+  x86_64)
+    # uname -m says x86_64 in a Rosetta terminal too, so ask for the chip itself.
+    if [[ "$(PATH="$PATH:/usr/sbin" sysctl -n hw.optional.arm64 2>/dev/null)" != 1 ]]; then
+      [[ -e "${FOCUS_BLOCKER_BIN_DIR:-$HOME/.local/bin}/focus-blocker-bridge" ]] || fail "Focus Blocker needs a Mac with Apple silicon."
+      info "No newer version is available for Intel Macs. Your installed copy is unchanged."
+      exit 0
+    fi
+    ARCH=arm64
+    ;;
+  *) fail "Unsupported Mac architecture: $ARCH." ;;
 esac
 
 for program in curl tar shasum awk mktemp install; do

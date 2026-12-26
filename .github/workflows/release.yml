@@ -28,16 +28,8 @@ jobs:
 
   build:
     needs: verify
-    name: macOS ${{ matrix.arch }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - arch: arm64
-            runner: macos-15
-          - arch: x86_64
-            runner: macos-15-intel
-    runs-on: ${{ matrix.runner }}
+    name: macOS arm64
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -52,11 +44,11 @@ jobs:
       - name: Build optimized Rust bridge
         run: cargo build --manifest-path bridge/Cargo.toml --release --locked
       - name: Bundle release
-        run: bash scripts/package-release.sh "${{ matrix.arch }}" .release
+        run: bash scripts/package-release.sh .release
       - uses: actions/upload-artifact@v7
         with:
-          name: focus-blocker-${{ matrix.arch }}
-          path: .release/focus-blocker-macos-${{ matrix.arch }}.tar.gz
+          name: focus-blocker-arm64
+          path: .release/focus-blocker-macos-arm64.tar.gz
           if-no-files-found: error
           retention-days: 7
 
@@ -72,10 +64,9 @@ jobs:
           pattern: focus-blocker-*
           merge-multiple: true
           path: release
-      - name: Verify both architectures and generate SHA-256 manifest
+      - name: Verify the archive and generate SHA-256 manifest
         run: |
           test -s release/focus-blocker-macos-arm64.tar.gz
-          test -s release/focus-blocker-macos-x86_64.tar.gz
           cd release
           sha256sum focus-blocker-macos-*.tar.gz > SHA256SUMS.txt
           sha256sum --check SHA256SUMS.txt
@@ -87,7 +78,6 @@ jobs:
         run: |
           gh release create "$TAG" \
             release/focus-blocker-macos-arm64.tar.gz \
-            release/focus-blocker-macos-x86_64.tar.gz \
             release/SHA256SUMS.txt \
             --title "Focus Blocker $TAG" \
             --generate-notes --verify-tag

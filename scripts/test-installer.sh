@@ -17,13 +17,29 @@ cp "$ROOT/browser-extension/manifest.json" "$STAGE/browser-extension/manifest.js
 printf '{"name":"focus-blocker"}\n' > "$STAGE/raycast-extension/package.json"
 touch "$STAGE/raycast-extension/manage.js" "$STAGE/raycast-extension/toggle.js"
 
-for arch in arm64 x86_64; do
-  printf '#!/bin/sh\necho "fake bridge %s"\n' "$arch" > "$STAGE/bin/focus-blocker-bridge"
-  chmod 755 "$STAGE/bin/focus-blocker-bridge"
-  tar -czf "$RELEASES/focus-blocker-macos-$arch.tar.gz" -C "$STAGE" .
-done
+printf '#!/bin/sh\necho "fake bridge arm64"\n' > "$STAGE/bin/focus-blocker-bridge"
+chmod 755 "$STAGE/bin/focus-blocker-bridge"
+tar -czf "$RELEASES/focus-blocker-macos-arm64.tar.gz" -C "$STAGE" .
 (cd "$RELEASES" && shasum -a 256 focus-blocker-macos-*.tar.gz > SHA256SUMS.txt)
 
+# The chip as the system reports it: 1 on Apple silicon, also under Rosetta.
+mkdir -p "$TEMP/bin"
+# shellcheck disable=SC2016
+printf '#!/bin/sh\necho "$FAKE_ARM64"\n' > "$TEMP/bin/sysctl"
+chmod 755 "$TEMP/bin/sysctl"
+export PATH="$TEMP/bin:$PATH" FAKE_ARM64=1
+
+# An Intel Mac is refused before anything is written.
+if HOME="$FAKE_HOME" FAKE_ARM64=0 FOCUS_BLOCKER_TEST_ARCH=x86_64 FOCUS_BLOCKER_SKIP_LAUNCHD=1 \
+  FOCUS_BLOCKER_RELEASE_BASE_URL="file://$RELEASES" bash "$ROOT/install.sh" > "$TEMP/intel.log" 2>&1; then
+  echo 'FAIL: installed on an Intel Mac' >&2
+  exit 1
+fi
+grep -q 'needs a Mac with Apple silicon' "$TEMP/intel.log"
+test -z "$(ls -A "$FAKE_HOME")"
+echo 'PASS: an Intel Mac is refused and nothing changes'
+
+# x86_64 with an Apple chip is a terminal under Rosetta.
 for arch in arm64 x86_64; do
   HOME="$FAKE_HOME" \
   FOCUS_BLOCKER_TEST_ARCH="$arch" \
@@ -31,14 +47,22 @@ for arch in arm64 x86_64; do
   FOCUS_BLOCKER_RELEASE_BASE_URL="file://$RELEASES" \
   bash "$ROOT/install.sh" > "$TEMP/install-$arch.log" 2>&1
 
-  test "$("$FAKE_HOME/.local/bin/focus-blocker-bridge")" = "fake bridge $arch"
+  test "$("$FAKE_HOME/.local/bin/focus-blocker-bridge")" = "fake bridge arm64"
   test -f "$FAKE_HOME/.local/share/focus-blocker/raycast-extension/manage.js"
   test -f "$FAKE_HOME/.local/share/focus-blocker/browser-extension/manifest.json"
   test -f "$FAKE_HOME/.config/focus-blocker/state.json"
   grep -q '"rules": \[\]' "$FAKE_HOME/.config/focus-blocker/state.json"
   plutil -lint "$FAKE_HOME/Library/LaunchAgents/xyz.ashray.focus-blocker-bridge.plist" >/dev/null
-  echo "PASS: $arch release selected, verified, and installed"
+  echo "PASS: on $arch the arm64 release is selected, verified, and installed"
 done
+
+# An Intel Mac that already has it keeps its copy.
+printf '#!/bin/sh\necho "intel copy"\n' > "$FAKE_HOME/.local/bin/focus-blocker-bridge"
+HOME="$FAKE_HOME" FAKE_ARM64=0 FOCUS_BLOCKER_TEST_ARCH=x86_64 FOCUS_BLOCKER_SKIP_LAUNCHD=1 \
+FOCUS_BLOCKER_RELEASE_BASE_URL="file://$RELEASES" bash "$ROOT/install.sh" > "$TEMP/intel-upgrade.log" 2>&1
+grep -q 'No newer version is available for Intel Macs' "$TEMP/intel-upgrade.log"
+test "$("$FAKE_HOME/.local/bin/focus-blocker-bridge")" = "intel copy"
+echo 'PASS: an installed copy on an Intel Mac is left alone'
 
 # An upgrade must never reset the user's blocklist, including a rule that
 # happens to be an example shown in the public README.

@@ -3,18 +3,14 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-ARCH="${1:?Usage: package-release.sh arm64|x86_64 [output-directory]}"
-OUT="${2:-$ROOT/.release}"
-
-case "$ARCH" in
-  arm64|x86_64) ;;
-  *) echo "Unsupported macOS architecture: $ARCH" >&2; exit 1 ;;
-esac
+# usage: package-release.sh [output-directory]
+ARCH=arm64
+OUT="${1:-$ROOT/.release}"
 
 cd "$ROOT"
 node scripts/check-versions.cjs
 
-# The job builds natively on a matching GitHub macOS runner.
+# The job builds natively on a GitHub macOS runner with Apple silicon.
 if [[ "$(uname -s)" != Darwin || "$(uname -m)" != "$ARCH" ]]; then
   echo "Release packaging requires a native macOS $ARCH runner." >&2
   exit 1

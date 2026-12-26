@@ -12,7 +12,7 @@
 curl -fsSL https://raw.githubusercontent.com/amxv/raycast-focus-blocker/main/install.sh | bash
 ```
 
-The installer picks **Apple Silicon (arm64)** or **Intel (x86_64)** automatically, downloads the latest [GitHub release](https://github.com/amxv/raycast-focus-blocker/releases), verifies its SHA-256 checksum, and installs the native Rust helper and both extensions. **No Node.js, Rust, or sudo required.**
+It needs a Mac with **Apple silicon**. The installer downloads the latest [GitHub release](https://github.com/amxv/raycast-focus-blocker/releases), verifies its SHA-256 checksum, and installs the native Rust helper and both extensions. **No Node.js, Rust, or sudo required.**
 
 Finish by importing the two included extensions:
 
@@ -87,7 +87,7 @@ bash scripts/test-installer.sh  # macOS; offline installer smoke test
 
 ### Releases
 
-GitHub Actions runs CI on pushes and pull requests. Pushing a `vX.Y.Z` tag that matches the version in `package.json`, `package-lock.json`, `bridge/Cargo.toml`, and `browser-extension/manifest.json` builds **native macOS arm64 and x86_64** packages, generates SHA-256 checksums, and publishes a GitHub release.
+GitHub Actions runs CI on pushes and pull requests. Pushing a `vX.Y.Z` tag that matches the version in `package.json`, `package-lock.json`, `bridge/Cargo.toml`, and `browser-extension/manifest.json` builds a **native macOS arm64** package, generates its SHA-256 checksum, and publishes a GitHub release.
 
 To prepare the next version, update those four version fields, run the checks above, commit, then push the matching tag. No signing credentials are needed; packages contain a command-line helper, not a macOS `.app` bundle.
 
